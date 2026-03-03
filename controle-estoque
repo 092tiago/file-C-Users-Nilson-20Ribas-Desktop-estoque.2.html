@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Controle de Estoque</title>
+
+<style>
+body{
+    font-family: Arial;
+    margin:0;
+    background:#eef2f7;
+}
+
+/* LOGIN */
+.login{
+    width:350px;
+    margin:120px auto;
+    background:white;
+    padding:30px;
+    border-radius:12px;
+    box-shadow:0 0 15px rgba(0,0,0,0.1);
+    text-align:center;
+}
+
+.login h2{
+    margin-bottom:20px;
+}
+
+.login input{
+    width:90%;
+    padding:10px;
+    margin:8px 0;
+}
+
+.login button{
+    width:100%;
+    padding:10px;
+    background:#1e3c72;
+    color:white;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+/* SISTEMA */
+header{
+    background:#1e3c72;
+    color:white;
+    padding:15px;
+    text-align:center;
+    font-size:22px;
+}
+
+.container{
+    max-width:1100px;
+    margin:20px auto;
+    display:flex;
+    gap:20px;
+    flex-wrap:wrap;
+}
+
+/* BLOCOS */
+.bloco{
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 0 10px rgba(0,0,0,0.1);
+    flex:1;
+    min-width:300px;
+}
+
+.bloco h3{
+    margin-top:0;
+}
+
+input, button{
+    padding:8px;
+    margin:5px 0;
+}
+
+button{
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+.addBtn{background:#28a745;color:white;width:100%;}
+.inBtn{background:#007bff;color:white;}
+.outBtn{background:#dc3545;color:white;}
+.delBtn{background:#6c757d;color:white;}
+.logoutBtn{
+    position:fixed;
+    bottom:20px;
+    right:20px;
+    background:#dc3545;
+    color:white;
+    padding:10px 15px;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:10px;
+}
+
+th, td{
+    border:1px solid #ddd;
+    padding:8px;
+    text-align:center;
+}
+
+th{
+    background:#1e3c72;
+    color:white;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div class="login" id="telaLogin">
+<h2>🔐 Login Estoque</h2>
+<input type="text" id="usuario" placeholder="Usuário">
+<input type="password" id="senha" placeholder="Senha">
+<button onclick="login()">Entrar</button>
+</div>
+
+<!-- SISTEMA -->
+<div id="sistema" style="display:none;">
+<header>
+📦 Controle de Estoque
+</header>
+
+<div class="container">
+
+<div class="bloco">
+<h3>➕ Cadastrar Produto</h3>
+<input type="text" id="nomeProduto" placeholder="Nome do Produto">
+<input type="number" id="quantidadeInicial" placeholder="Quantidade Inicial">
+<button class="addBtn" onclick="adicionarProduto()">Adicionar Produto</button>
+</div>
+
+<div class="bloco">
+<h3>📋 Lista de Produtos</h3>
+<table>
+<thead>
+<tr>
+<th>Produto</th>
+<th>Qtd</th>
+<th>Entrada</th>
+<th>Saída</th>
+<th>Excluir</th>
+</tr>
+</thead>
+<tbody id="tabelaEstoque"></tbody>
+</table>
+</div>
+
+</div>
+
+<button class="logoutBtn" onclick="logout()">Sair</button>
+</div>
+
+<script>
+let estoque = JSON.parse(localStorage.getItem("estoque")) || [];
+
+/* LOGIN PADRÃO */
+const usuarioPadrao = "admin";
+const senhaPadrao = "1234";
+
+function login(){
+    let user = document.getElementById("usuario").value;
+    let pass = document.getElementById("senha").value;
+
+    if(user === usuarioPadrao && pass === senhaPadrao){
+        document.getElementById("telaLogin").style.display = "none";
+        document.getElementById("sistema").style.display = "block";
+        atualizarTabela();
+    } else {
+        alert("Usuário ou senha incorretos!");
+    }
+}
+
+function logout(){
+    location.reload();
+}
+
+/* ESTOQUE */
+function salvar(){
+    localStorage.setItem("estoque", JSON.stringify(estoque));
+}
+
+function adicionarProduto(){
+    let nome = document.getElementById("nomeProduto").value;
+    let qtd = parseInt(document.getElementById("quantidadeInicial").value);
+
+    if(nome === "" || isNaN(qtd)){
+        alert("Preencha corretamente!");
+        return;
+    }
+
+    estoque.push({nome:nome, quantidade:qtd});
+    salvar();
+    atualizarTabela();
+
+    document.getElementById("nomeProduto").value = "";
+    document.getElementById("quantidadeInicial").value = "";
+}
+
+function atualizarTabela(){
+    let tabela = document.getElementById("tabelaEstoque");
+    tabela.innerHTML = "";
+
+    estoque.forEach((produto, index)=>{
+        tabela.innerHTML += `
+        <tr>
+            <td>${produto.nome}</td>
+            <td>${produto.quantidade}</td>
+            <td><button class="inBtn" onclick="entrada(${index})">+</button></td>
+            <td><button class="outBtn" onclick="saida(${index})">-</button></td>
+            <td><button class="delBtn" onclick="excluir(${index})">X</button></td>
+        </tr>
+        `;
+    });
+}
+
+function entrada(index){
+    let qtd = parseInt(prompt("Quantidade de entrada:"));
+    if(!isNaN(qtd) && qtd > 0){
+        estoque[index].quantidade += qtd;
+        salvar();
+        atualizarTabela();
+    }
+}
+
+function saida(index){
+    let qtd = parseInt(prompt("Quantidade de saída:"));
+    if(!isNaN(qtd) && qtd > 0){
+        if(estoque[index].quantidade >= qtd){
+            estoque[index].quantidade -= qtd;
+            salvar();
+            atualizarTabela();
+        } else {
+            alert("Estoque insuficiente!");
+        }
+    }
+}
+
+function excluir(index){
+    if(confirm("Excluir produto?")){
+        estoque.splice(index,1);
+        salvar();
+        atualizarTabela();
+    }
+}
+</script>
+
+</body>
+</html>
